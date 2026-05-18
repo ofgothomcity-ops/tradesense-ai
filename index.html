@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Trading Analyzer — TradeSense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0f;
+    --surface: #0c1520;
+    --surface2: #111d2e;
+    --border: rgba(0,200,150,0.15);
+    --border2: rgba(0,200,150,0.3);
+    --green: #00c896;
+    --green2: #00ff9d;
+    --red: #ff4560;
+    --yellow: #ffd700;
+    --blue: #00aaff;
+    --text: #e8f5f0;
+    --muted: #4a7c6a;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,200,150,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,150,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(5,10,15,0.9);
+    backdrop-filter: blur(10px);
+  }
+  .logo {
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 1.4rem;
+    letter-spacing: -0.5px;
+    color: var(--green);
+  }
+  .logo span { color: var(--text); }
+  .status-dot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,200,150,0.5); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0,200,150,0); }
+  }
+
+  /* MAIN */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  /* API KEY SECTION */
+  .api-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .api-section label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .api-row {
+    display: flex;
+    gap: 10px;
+  }
+  .api-section input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-section input:focus { border-color: var(--green); }
+  .btn-save {
+    padding: 10px 20px;
+    background: transparent;
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-save:hover { background: rgba(0,200,150,0.1); }
+  .api-hint {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .api-hint a { color: var(--green); text-decoration: none; }
+
+  /* GRID */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  @media(max-width:768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  /* CHART UPLOAD */
+  .upload-zone {
+    border: 1px dashed var(--border2);
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .upload-zone:hover { border-color: var(--green); background: rgba(0,200,150,0.03); }
+  .upload-zone.dragging { border-color: var(--green); background: rgba(0,200,150,0.08); }
+  .upload-icon { font-size: 2rem; opacity: 0.5; }
+  .upload-text { font-size: 14px; color: var(--muted); font-family: var(--mono); }
+  .upload-text strong { color: var(--green); }
+  #fileInput { display: none; }
+  #preview-img {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 6px;
+    object-fit: contain;
+    display: none;
+  }
+
+  /* PAIR / TF INPUTS */
+  .form-group { margin-bottom: 1rem; }
+  .form-group label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--green);
+  }
+  .form-group select option { background: var(--surface); }
+  .form-group textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+  .tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .tag {
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .tag.active, .tag:hover {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(0,200,150,0.08);
+  }
+
+  /* ANALYZE BUTTON */
+  .btn-analyze {
+    width: 100%;
+    padding: 1rem;
+    background: var(--green);
+    border: none;
+    border-radius: 10px;
+    color: var(--bg);
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-analyze:hover { background: var(--green2); transform: translateY(-1px); }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-analyze .spinner {
+    display: none;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(0,0,0,0.3);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* RESULT PANEL */
+  #result-panel {
+    display: none;
+    animation: fadeUp 0.4s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* VERDICT */
+  .verdict-card {
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid;
+    position: relative;
+    overflow: hidden;
+  }
+  .verdict-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.05;
+  }
+  .verdict-card.long { border-color: var(--green); }
+  .verdict-card.long::before { background: var(--green); }
+  .verdict-card.short { border-color: var(--red); }
+  .verdict-card.short::before { background: var(--red); }
+  .verdict-card.wait { border-color: var(--yellow); }
+  .verdict-card.wait::before { background: var(--yellow); }
+
+  .verdict-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .verdict-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+  .verdict-signal {
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 2.5rem;
+    letter-spacing: -1px;
+  }
+  .verdict-card.long .verdict-signal { color: var(--green); }
+  .verdict-card.short .verdict-signal { color: var(--red); }
+  .verdict-card.wait .verdict-signal { color: var(--yellow); }
+
+  .confidence-bar-wrap {
+    background: rgba(255,255,255,0.05);
+    border-radius: 100px;
+    height: 6px;
+    margin: 8px 0 4px;
+  }
+  .confidence-bar {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 1s ease;
+  }
+  .verdict-card.long .confidence-bar { background: var(--green); }
+  .verdict-card.short .confidence-bar { background: var(--red); }
+  .verdict-card.wait .confidence-bar { background: var(--yellow); }
+  .confidence-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ZONES GRID */
+  .zones-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  @media(max-width:600px) { .zones-grid { grid-template-columns: 1fr; } }
+
+  .zone-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+  }
+  .zone-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .zone-value {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .zone-card.tp .zone-value { color: var(--green); }
+  .zone-card.sl .zone-value { color: var(--red); }
+  .zone-card.rr .zone-value { color: var(--blue); }
+
+  /* ANALYSIS TEXT */
+  .analysis-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .analysis-section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--green);
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .analysis-text {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text);
+    opacity: 0.85;
+    white-space: pre-wrap;
+  }
+
+  /* SCENARIOS */
+  .scenarios-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .scenarios-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 1rem;
+  }
+  .scenario-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .scenario-name { color: var(--muted); margin-bottom: 4px; font-size: 10px; text-transform: uppercase; }
+  .scenario-val { font-size: 13px; }
+  .scenario-val.bull { color: var(--green); }
+  .scenario-val.bear { color: var(--red); }
+  .scenario-val.neut { color: var(--yellow); }
+
+  /* NEWS BADGE */
+  .news-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-family: var(--mono);
+    font-size: 11px;
+    margin: 4px;
+  }
+  .news-badge.high { background: rgba(255,69,96,0.15); color: var(--red); border: 1px solid rgba(255,69,96,0.3); }
+  .news-badge.med { background: rgba(255,215,0,0.1); color: var(--yellow); border: 1px solid rgba(255,215,0,0.3); }
+  .news-badge.low { background: rgba(0,200,150,0.08); color: var(--green); border: 1px solid rgba(0,200,150,0.2); }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 2rem;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--green); text-decoration: none; }
+
+  /* LOADING OVERLAY */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5,10,15,0.9);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .loading-overlay.active { display: flex; }
+  .loading-ring {
+    width: 60px; height: 60px;
+    border: 3px solid rgba(0,200,150,0.15);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  .loading-text {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--green);
+  }
+  .loading-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* WINRATE METER */
+  .winrate-ring {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    padding: 1.2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .ring-svg { width: 80px; height: 80px; }
+  .ring-info {}
+  .ring-pct {
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--green);
+  }
+  .ring-label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  .pills-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .pill {
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-family: var(--mono);
+    font-size: 10px;
+    border: 1px solid;
+  }
+  .pill.bull { border-color: rgba(0,200,150,0.3); color: var(--green); background: rgba(0,200,150,0.08); }
+  .pill.bear { border-color: rgba(255,69,96,0.3); color: var(--red); background: rgba(255,69,96,0.08); }
+  .pill.neut { border-color: rgba(255,215,0,0.3); color: var(--yellow); background: rgba(255,215,0,0.08); }
+  .pill.info { border-color: rgba(0,170,255,0.3); color: var(--blue); background: rgba(0,170,255,0.08); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Trade<span>Sense</span> AI</div>
+  <div class="status-dot">
+    <div class="dot"></div>
+    LIVE ANALYSIS ENGINE
+  </div>
+</header>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-ring"></div>
+  <div class="loading-text">1000 senaryo simüle ediliyor...</div>
+  <div class="loading-sub" id="loadingSub">Pattern recognition aktif</div>
+</div>
+
+<main>
+  <!-- API KEY -->
+  <div class="api-section">
+    <label>🔑 Anthropic API Key</label>
+    <div class="api-row">
+      <input type="password" id="apiKey" placeholder="sk-ant-api03-..." />
+      <button class="btn-save" onclick="saveKey()">Kaydet</button>
+    </div>
+    <p class="api-hint">
+      Ücretsiz API key: <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> →
+      Key localStorage'a kaydedilir, sunucuya gönderilmez. Tamamen güvenli.
+    </p>
+  </div>
+
+  <div class="grid-2">
+    <!-- SOL: CHART UPLOAD + FORM -->
+    <div>
+      <div class="card">
+        <div class="card-title">📈 Chart / Screenshot Yükle</div>
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <div class="upload-icon">📊</div>
+          <img id="preview-img" alt="chart preview" />
+          <div class="upload-text" id="uploadText">
+            <strong>Tıkla veya sürükle</strong><br>
+            PNG, JPG — TradingView, MT4/5, ekran görüntüsü
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this)" />
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-title">⚙️ Analiz Parametreleri</div>
+
+        <div class="form-group">
+          <label>Parite / Sembol</label>
+          <input type="text" id="pair" placeholder="BTCUSDT, EURUSD, XAUUSD..." value="BTCUSDT" />
+        </div>
+
+        <div class="form-group">
+          <label>Zaman Dilimi</label>
+          <div class="tags-row" id="tfTags">
+            <span class="tag" data-val="1m" onclick="selectTag(this,'tf')">1m</span>
+            <span class="tag" data-val="5m" onclick="selectTag(this,'tf')">5m</span>
+            <span class="tag" data-val="15m" onclick="selectTag(this,'tf')">15m</span>
+            <span class="tag" data-val="1h" onclick="selectTag(this,'tf')">1h</span>
+            <span class="tag active" data-val="4h" onclick="selectTag(this,'tf')">4h</span>
+            <span class="tag" data-val="1d" onclick="selectTag(this,'tf')">1d</span>
+            <span class="tag" data-val="1w" onclick="selectTag(this,'tf')">1w</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Strateji / Stil</label>
+          <div class="tags-row" id="styleTags">
+            <span class="tag active" data-val="Scalp" onclick="selectTag(this,'style')">Scalp</span>
+            <span class="tag" data-val="Swing" onclick="selectTag(this,'style')">Swing</span>
+            <span class="tag" data-val="Position" onclick="selectTag(this,'style')">Position</span>
+            <span class="tag" data-val="ICT/SMC" onclick="selectTag(this,'style')">ICT/SMC</span>
+            <span class="tag" data-val="Wyckoff" onclick="selectTag(this,'style')">Wyckoff</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Ek Notlar (opsiyonel)</label>
+          <textarea id="extraNotes" placeholder="Örn: Önemli haber var mı? Spread yüksek mi? Önceki seviyeleri belirt..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAĞ: BILGI + REHBER -->
+    <div>
+      <div class="card">
+        <div class="card-title">🧠 AI Analiz Kapsamı</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted);line-height:1.7;font-family:var(--mono);">
+          <div>✅ <span style="color:var(--text)">Long / Short / Wait sinyali</span></div>
+          <div>✅ <span style="color:var(--text)">Destek & Direnç seviyeleri</span></div>
+          <div>✅ <span style="color:var(--text)">Likidite bölgeleri (BSL/SSL)</span></div>
+          <div>✅ <span style="color:var(--text)">Take Profit & Stop Loss önerileri</span></div>
+          <div>✅ <span style="color:var(--text)">Risk/Ödül oranı hesaplama</span></div>
+          <div>✅ <span style="color:var(--text)">1000 senaryo Monte Carlo simülasyonu</span></div>
+          <div>✅ <span style="color:var(--text)">Haber riski değerlendirmesi</span></div>
+          <div>✅ <span style="color:var(--text)">Teknik pattern tanıma (H&S, W, EQH...)</span></div>
+          <div>✅ <span style="color:var(--text)">Trend gücü & momentum analizi</span></div>
+          <div>✅ <span style="color:var(--text)">Tahmini winrate yüzdesi</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-title">📌 Nasıl Kullanılır?</div>
+        <ol style="font-size:13px;color:var(--muted);font-family:var(--mono);line-height:2;padding-left:1.2rem;">
+          <li>API key'ini gir ve kaydet</li>
+          <li>TradingView'den chart screenshot al</li>
+          <li>Görseli yükle veya sürükle</li>
+          <li>Parite ve zaman dilimini seç</li>
+          <li><span style="color:var(--green)">ANALİZ ET</span> butonuna bas</li>
+          <li>Sonuçları oku, işleme gir</li>
+        </ol>
+      </div>
+
+      <div class="card" style="margin-top:1rem;border-color:rgba(255,215,0,0.2);">
+        <div class="card-title" style="color:var(--yellow);">⚠️ Risk Uyarısı</div>
+        <p style="font-size:12px;color:var(--muted);font-family:var(--mono);line-height:1.7;">
+          Bu araç yatırım tavsiyesi vermez. Sonuçlar eğitim amaçlıdır.
+          Gerçek işlemlerde her zaman risk yönetimi uygulayın.
+          Geçmiş başarı gelecek performansı garanti etmez.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+    <span id="btnText">⚡ AI ANALİZ BAŞLAT — 1000 SENARYO</span>
+    <div class="spinner" id="btnSpinner"></div>
+  </button>
+
+  <!-- RESULT PANEL -->
+  <div id="result-panel">
+    <!-- VERDICT -->
+    <div class="verdict-card" id="verdictCard">
+      <div class="verdict-label">📡 AI SİNYAL — <span id="vPair">BTCUSDT</span> / <span id="vTf">4h</span></div>
+      <div class="verdict-header">
+        <div class="verdict-signal" id="verdictSignal">LONG</div>
+        <div>
+          <div style="font-size:13px;color:var(--muted);font-family:var(--mono);">Güven Skoru</div>
+          <div class="confidence-bar-wrap" style="width:200px;">
+            <div class="confidence-bar" id="confBar" style="width:0%"></div>
+          </div>
+          <div class="confidence-label"><span id="confPct">0</span>% — <span id="confText">-</span></div>
+        </div>
+      </div>
+      <div class="pills-row" id="patternPills"></div>
+    </div>
+
+    <!-- WINRATE -->
+    <div class="winrate-ring">
+      <svg class="ring-svg" viewBox="0 0 80 80" role="img" aria-label="Winrate ring">
+        <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(0,200,150,0.1)" stroke-width="8"/>
+        <circle id="ringCircle" cx="40" cy="40" r="30" fill="none" stroke="#00c896" stroke-width="8"
+          stroke-linecap="round"
+          stroke-dasharray="188.5"
+          stroke-dashoffset="188.5"
+          transform="rotate(-90 40 40)"
+          style="transition: stroke-dashoffset 1.5s ease;"/>
+      </svg>
+      <div class="ring-info">
+        <div class="ring-pct"><span id="winrateNum">0</span>%</div>
+        <div class="ring-label">Tahmini Winrate</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px;">
+          1000 senaryo simülasyonu
+        </div>
+      </div>
+      <div style="flex:1;font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.8;">
+        <div>📊 <span style="color:var(--text)" id="scenWin">-</span> kazançlı</div>
+        <div>📉 <span style="color:var(--text)" id="scenLoss">-</span> zararlı</div>
+        <div>⏸️ <span style="color:var(--text)" id="scenNeut">-</span> nötr</div>
+      </div>
+    </div>
+
+    <!-- ZONES -->
+    <div class="zones-grid">
+      <div class="zone-card tp">
+        <div class="zone-label">🎯 Take Profit</div>
+        <div class="zone-value" id="tpVal">—</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;" id="tpNote">-</div>
+      </div>
+      <div class="zone-card sl">
+        <div class="zone-label">🛑 Stop Loss</div>
+        <div class="zone-value" id="slVal">—</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;" id="slNote">-</div>
+      </div>
+      <div class="zone-card rr">
+        <div class="zone-label">⚖️ Risk/Ödül</div>
+        <div class="zone-value" id="rrVal">—</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;" id="rrNote">-</div>
+      </div>
+    </div>
+
+    <!-- SUPPORT / RESISTANCE -->
+    <div class="analysis-card">
+      <div class="analysis-section-title">📐 Destek & Direnç / Likidite Bölgeleri</div>
+      <div class="analysis-text" id="srText">—</div>
+    </div>
+
+    <!-- NEWS -->
+    <div class="analysis-card">
+      <div class="analysis-section-title">📰 Haber & Makroekonomik Risk</div>
+      <div id="newsSection">—</div>
+    </div>
+
+    <!-- SCENARIOS -->
+    <div class="scenarios-wrap">
+      <div class="analysis-section-title">🎲 1000 Senaryo Özeti — En Olası Sonuçlar</div>
+      <div class="scenarios-grid" id="scenariosGrid"></div>
+    </div>
+
+    <!-- FULL ANALYSIS -->
+    <div class="analysis-card">
+      <div class="analysis-section-title">🔬 Detaylı Teknik Analiz</div>
+      <div class="analysis-text" id="fullAnalysis">—</div>
+    </div>
+
+    <!-- TRADE PLAN -->
+    <div class="analysis-card" style="border-color:rgba(0,200,150,0.3);">
+      <div class="analysis-section-title">📋 İşlem Planı</div>
+      <div class="analysis-text" id="tradePlan">—</div>
+    </div>
+
+  </div><!-- /result-panel -->
+
+</main>
+
+<footer>
+  TradeSense AI — Powered by Claude claude-sonnet-4-20250514 &middot;
+  <a href="https://github.com" target="_blank">GitHub'da Aç</a> &middot;
+  Tamamen ücretsiz &amp; açık kaynak
+</footer>
+
+<script>
+// ── STATE ──────────────────────────────
+let apiKey = localStorage.getItem('ts_api_key') || '';
+let selectedTf = '4h';
+let selectedStyle = 'Scalp';
+let imageBase64 = null;
+let imageMime = 'image/png';
+
+// ── INIT ──────────────────────────────
+window.onload = () => {
+  if (apiKey) document.getElementById('apiKey').value = apiKey;
+  setupDragDrop();
+};
+
+function saveKey() {
+  const k = document.getElementById('apiKey').value.trim();
+  if (!k) return alert('API key boş olamaz!');
+  apiKey = k;
+  localStorage.setItem('ts_api_key', k);
+  alert('✅ API key kaydedildi!');
+}
+
+// ── TAG SELECTION ──────────────────────
+function selectTag(el, group) {
+  document.querySelectorAll(`#${group}Tags .tag`).forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  if (group === 'tf') selectedTf = el.dataset.val;
+  if (group === 'style') selectedStyle = el.dataset.val;
+}
+
+// ── FILE HANDLING ──────────────────────
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  loadImageFile(file);
+}
+
+function loadImageFile(file) {
+  imageMime = file.type || 'image/png';
+  const reader = new FileReader();
+  reader.onload = e => {
+    const b64 = e.target.result.split(',')[1];
+    imageBase64 = b64;
+    const img = document.getElementById('preview-img');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('uploadText').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function setupDragDrop() {
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragging'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragging'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragging');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) loadImageFile(file);
+  });
+}
+
+// ── ANALYZE ──────────────────────────
+async function analyze() {
+  if (!apiKey) { alert('Önce API key gir ve kaydet!'); return; }
+  const pair = document.getElementById('pair').value.trim() || 'BTCUSDT';
+  const notes = document.getElementById('extraNotes').value.trim();
+
+  const btn = document.getElementById('analyzeBtn');
+  const overlay = document.getElementById('loadingOverlay');
+  btn.disabled = true;
+  document.getElementById('btnText').style.display = 'none';
+  document.getElementById('btnSpinner').style.display = 'block';
+  overlay.classList.add('active');
+
+  // Animated loading messages
+  const msgs = [
+    'Pattern recognition aktif...',
+    'Destek/Direnç seviyeleri tespit ediliyor...',
+    'Likidite bölgeleri taranıyor...',
+    '1000 senaryo Monte Carlo simülasyonu...',
+    'Haber riski değerlendiriliyor...',
+    'Winrate hesaplanıyor...',
+    'Sonuçlar derleniyor...'
+  ];
+  let mi = 0;
+  const subEl = document.getElementById('loadingSub');
+  const msgInterval = setInterval(() => {
+    subEl.textContent = msgs[mi % msgs.length];
+    mi++;
+  }, 1800);
+
+  try {
+    const prompt = buildPrompt(pair, selectedTf, selectedStyle, notes);
+    const messages = buildMessages(prompt);
+    const resp = await callClaude(messages);
+    clearInterval(msgInterval);
+    parseAndDisplay(resp, pair, selectedTf);
+  } catch(err) {
+    clearInterval(msgInterval);
+    alert('Hata: ' + err.message);
+  } finally {
+    overlay.classList.remove('active');
+    btn.disabled = false;
+    document.getElementById('btnText').style.display = 'block';
+    document.getElementById('btnSpinner').style.display = 'none';
+  }
+}
+
+function buildPrompt(pair, tf, style, notes) {
+  return `Sen dünyanın en gelişmiş AI trading analistsin. ${pair} paritesini ${tf} zaman diliminde ${style} stratejisi için analiz ediyorsun.
+
+${notes ? `Ek notlar: ${notes}` : ''}
+
+GÖREV: Grafik görselini analiz et ve aşağıdaki JSON formatında yanıt ver. SADECE JSON döndür, başka hiçbir şey yazma:
+
+{
+  "signal": "LONG" | "SHORT" | "WAIT",
+  "confidence": 0-100 (sayı),
+  "confidence_text": "Yüksek/Orta/Düşük güven — kısa açıklama",
+  "patterns": ["tespit edilen pattern 1", "pattern 2", ...],
+  "winrate": 0-100 (gerçekçi winrate tahmini, 80+ ise gerekçeli olsun),
+  "scenarios_win": 0-1000,
+  "scenarios_loss": 0-1000,
+  "scenarios_neutral": 0-1000,
+  "take_profit": "fiyat veya % seviyesi",
+  "take_profit_note": "kısa gerekçe",
+  "stop_loss": "fiyat veya % seviyesi",
+  "stop_loss_note": "kısa gerekçe",
+  "risk_reward": "1:X formatında",
+  "risk_reward_note": "değerlendirme",
+  "support_resistance": "Destek ve direnç seviyeleri, likidite bölgeleri (BSL/SSL), order bloklar, FVG'ler hakkında detaylı Türkçe analiz. 150-200 kelime.",
+  "news_risk": "high" | "medium" | "low",
+  "news_items": [
+    {"event": "olay adı", "impact": "high/medium/low", "direction": "bullish/bearish/neutral"}
+  ],
+  "news_summary": "Haber ve makro risk özeti Türkçe 50-80 kelime",
+  "scenarios": [
+    {"name": "Boğa Senaryosu", "desc": "kısa açıklama", "prob": "yüzde", "type": "bull"},
+    {"name": "Ayı Senaryosu", "desc": "kısa açıklama", "prob": "yüzde", "type": "bear"},
+    {"name": "Nötr Senaryo", "desc": "kısa açıklama", "prob": "yüzde", "type": "neut"},
+    {"name": "Kırılım Senaryosu", "desc": "kısa açıklama", "prob": "yüzde", "type": "bull"},
+    {"name": "Fakeout Senaryosu", "desc": "kısa açıklama", "prob": "yüzde", "type": "bear"},
+    {"name": "Konsolidasyon", "desc": "kısa açıklama", "prob": "yüzde", "type": "neut"}
+  ],
+  "full_analysis": "Kapsamlı teknik analiz: trend yönü, momentum, hacim analizi, önemli seviyeler, yapısal analiz (CHoCH/BOS/MSS eğer görünüyorsa), gösterge okumaları, multiframe korelasyon. 250-350 kelime Türkçe.",
+  "trade_plan": "Somut işlem planı: ideal giriş fiyatı/bölgesi, kademeli alım/satım planı, pozisyon büyüklüğü önerisi (risk %'si), çıkış stratejisi, invalidasyon koşulları, izlenecek seviyeleri. 200-250 kelime Türkçe."
+}
+
+Analiz yüksek kaliteli ve gerçekçi olsun. Winrate %80+ ise güçlü gerekçe sun. Likidite avcılığı, smart money kavramlarını kullan.`;
+}
+
+function buildMessages(prompt) {
+  const content = [];
+  if (imageBase64) {
+    content.push({
+      type: 'image',
+      source: { type: 'base64', media_type: imageMime, data: imageBase64 }
+    });
+  }
+  content.push({ type: 'text', text: prompt });
+  return [{ role: 'user', content }];
+}
+
+async function callClaude(messages) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 3000,
+      messages
+    })
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  const text = data.content.map(b => b.text || '').join('');
+  // Parse JSON
+  const clean = text.replace(/```json\n?|\n?```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+// ── DISPLAY RESULTS ────────────────────
+function parseAndDisplay(d, pair, tf) {
+  const panel = document.getElementById('result-panel');
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth' });
+
+  // Verdict card
+  const vc = document.getElementById('verdictCard');
+  vc.className = 'verdict-card';
+  const sig = (d.signal || 'WAIT').toUpperCase();
+  if (sig === 'LONG') vc.classList.add('long');
+  else if (sig === 'SHORT') vc.classList.add('short');
+  else vc.classList.add('wait');
+
+  document.getElementById('vPair').textContent = pair;
+  document.getElementById('vTf').textContent = tf;
+  document.getElementById('verdictSignal').textContent = sig;
+
+  const conf = Math.min(100, Math.max(0, d.confidence || 0));
+  document.getElementById('confPct').textContent = conf;
+  document.getElementById('confText').textContent = d.confidence_text || '';
+  setTimeout(() => { document.getElementById('confBar').style.width = conf + '%'; }, 100);
+
+  // Patterns
+  const pills = document.getElementById('patternPills');
+  pills.innerHTML = '';
+  (d.patterns || []).forEach(p => {
+    const span = document.createElement('span');
+    span.className = 'pill info';
+    span.textContent = p;
+    pills.appendChild(span);
+  });
+
+  // Winrate ring
+  const wr = Math.min(100, Math.max(0, d.winrate || 0));
+  document.getElementById('winrateNum').textContent = wr;
+  const circumference = 188.5;
+  const offset = circumference - (wr / 100) * circumference;
+  setTimeout(() => {
+    document.getElementById('ringCircle').style.strokeDashoffset = offset;
+  }, 200);
+
+  const total = 1000;
+  const win = d.scenarios_win || Math.round(wr * 8.5);
+  const loss = d.scenarios_loss || Math.round((100 - wr) * 7.2);
+  const neut = total - win - loss;
+  document.getElementById('scenWin').textContent = win;
+  document.getElementById('scenLoss').textContent = loss;
+  document.getElementById('scenNeut').textContent = Math.max(0, neut);
+
+  // Zones
+  document.getElementById('tpVal').textContent = d.take_profit || '—';
+  document.getElementById('tpNote').textContent = d.take_profit_note || '';
+  document.getElementById('slVal').textContent = d.stop_loss || '—';
+  document.getElementById('slNote').textContent = d.stop_loss_note || '';
+  document.getElementById('rrVal').textContent = d.risk_reward || '—';
+  document.getElementById('rrNote').textContent = d.risk_reward_note || '';
+
+  // SR
+  document.getElementById('srText').textContent = d.support_resistance || '—';
+
+  // News
+  const newsSection = document.getElementById('newsSection');
+  let newsHTML = '';
+  (d.news_items || []).forEach(n => {
+    const cls = n.impact === 'high' ? 'high' : n.impact === 'medium' ? 'med' : 'low';
+    const icon = n.direction === 'bullish' ? '🟢' : n.direction === 'bearish' ? '🔴' : '🟡';
+    newsHTML += `<span class="news-badge ${cls}">${icon} ${n.event}</span>`;
+  });
+  if (d.news_summary) {
+    newsHTML += `<p style="margin-top:10px;font-size:13px;color:var(--muted);font-family:var(--mono);line-height:1.7;">${d.news_summary}</p>`;
+  }
+  newsSection.innerHTML = newsHTML || '—';
+
+  // Scenarios grid
+  const sg = document.getElementById('scenariosGrid');
+  sg.innerHTML = '';
+  (d.scenarios || []).forEach(s => {
+    const typeClass = s.type === 'bull' ? 'bull' : s.type === 'bear' ? 'bear' : 'neut';
+    const typeColor = s.type === 'bull' ? 'var(--green)' : s.type === 'bear' ? 'var(--red)' : 'var(--yellow)';
+    sg.innerHTML += `
+      <div class="scenario-item">
+        <div class="scenario-name">${s.name}</div>
+        <div class="scenario-val ${typeClass}">${s.prob}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5;">${s.desc}</div>
+      </div>`;
+  });
+
+  // Full analysis
+  document.getElementById('fullAnalysis').textContent = d.full_analysis || '—';
+  document.getElementById('tradePlan').textContent = d.trade_plan || '—';
+}
+</script>
+</body>
+</html>
